@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.models.token import TokenHolder, TokenInfo, TokenListItem
 from app.services.cache import cache
+from app.services.coingecko import coingecko_service
 from app.services.jupiter import KNOWN_TOKENS, jupiter_service
 from app.services.solana_rpc import solana_rpc
 
@@ -15,13 +16,29 @@ async def get_token_list():
         return cached
 
     mints = list(KNOWN_TOKENS.keys())
+
+    # Try Jupiter first, fall back to CoinGecko
     prices = await jupiter_service.get_price(mints)
+    coingecko_prices: dict = {}
+    if not prices:
+        coingecko_prices = await coingecko_service.get_token_prices(mints)
 
     result = []
     for mint, meta in KNOWN_TOKENS.items():
+        price_usd: float | None = None
+        price_change_24h: float | None = None
+
+        # Try Jupiter data
         price_data = prices.get(mint, {})
         price_str = price_data.get("price")
-        price_usd = float(price_str) if price_str else None
+        if price_str:
+            price_usd = float(price_str)
+
+        # Fall back to CoinGecko
+        if price_usd is None and mint in coingecko_prices:
+            cg = coingecko_prices[mint]
+            price_usd = cg.get("usd")
+            price_change_24h = cg.get("usd_24h_change")
 
         result.append(
             TokenListItem(
@@ -30,7 +47,7 @@ async def get_token_list():
                 name=meta["name"],
                 logo_uri=meta.get("logo_uri"),
                 price_usd=price_usd,
-                price_change_24h=None,
+                price_change_24h=price_change_24h,
             )
         )
 
@@ -51,6 +68,14 @@ async def get_token_info(mint: str):
     price_data = prices.get(mint, {})
     price_str = price_data.get("price")
     price_usd = float(price_str) if price_str else None
+    price_change_24h: float | None = None
+
+    # Fall back to CoinGecko if Jupiter has no price
+    if price_usd is None:
+        cg_prices = await coingecko_service.get_token_prices([mint])
+        cg = cg_prices.get(mint, {})
+        price_usd = cg.get("usd")
+        price_change_24h = cg.get("usd_24h_change")
 
     total_supply = None
     try:
@@ -67,7 +92,7 @@ async def get_token_info(mint: str):
         decimals=meta["decimals"] if meta else 0,
         logo_uri=meta.get("logo_uri") if meta else None,
         price_usd=price_usd,
-        price_change_24h=None,
+        price_change_24h=price_change_24h,
         total_supply=total_supply,
     )
     cache.set(cache_key, result, ttl_seconds=30)
