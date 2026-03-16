@@ -6,22 +6,42 @@ Oktatási célú DeFi demó alkalmazás, amely valós adatokat kérdez le a Sola
 
 ## Képernyőképek
 
-| Dashboard | Wallet Explorer |
-|-----------|----------------|
-| Hálózati összefoglaló, top tokenek és pool-ok | Bármely Solana cím egyenlege és tranzakciói |
+**Dashboard** — SOL ár, TPS, epoch állapot, top tokenek és likviditási pool-ok összefoglalója
 
-| New Tokens | Network Stats |
-|------------|--------------|
-| Legújabb tokenek, trending pool-ok, RugCheck kockázati elemzés | TPS, epoch, validator adatok élőben |
+![Dashboard](screens/dashboard.png)
+
+**Network Stats** — Részletes hálózati statisztikák: slot, epoch progress, validátorok, stake eloszlás
+
+![Network Stats](screens/network.png)
+
+**Transactions** — Globális legfrissebb tranzakciók típus szerinti szűréssel
+
+![Transactions](screens/transactions.png)
+
+**DeFi** — Jupiter swap kalkulátor valós útvonal számítással és Raydium likviditási pool-ok
+
+![DeFi](screens/defi.png)
+
+**New Tokens — New Pools** — Legújabb likviditási pool-ok (GeckoTerminal API)
+
+![New Pools](screens/defi_new_pools.png)
+
+**New Tokens — New Tokens** — Frissen kibocsátott tokenek RugCheck kockázati elemzéssel
+
+![New Tokens](screens/defi_new_tokens.png)
+
+**New Tokens — Trending** — Trending tokenek forgalmi és likviditási adatokkal
+
+![Trending](screens/defi_trending.png)
 
 ## Funkciók
 
 - **📊 Dashboard** — SOL ár, TPS, epoch állapot, top tokenek és likviditási pool-ok összefoglalója
 - **👛 Wallet Explorer** — Bármely publikus Solana cím SOL egyenlege, SPL token holdingjai és teljes tranzakció história
-- **🔄 Transactions** — Globális legfrissebb tranzakciók típus szerinti szűréssel (SOL transfer, token transfer, swap)
-- **🆕 New Tokens** — Új pool-ok (GeckoTerminal), trending tokenek, és legújabb rug check-elt tokenek (RugCheck API)
+- **🔄 Transactions** — Globális legfrissebb tranzakciók típus szerinti szűréssel (SOL transfer, token transfer, swap, other)
+- **🆕 New Tokens** — Három fül: új pool-ok (GeckoTerminal), trending tokenek, és legújabb tokenek RugCheck kockázati elemzéssel
 - **💱 DeFi** — Jupiter swap kalkulátor valós útvonal számítással, Raydium likviditási pool-ok TVL és APR adatokkal
-- **🌐 Network** — Részletes hálózati statisztikák: slot, epoch, validátorok, stake eloszlás
+- **🌐 Network** — Részletes hálózati statisztikák: slot, epoch progress bar, validátorok, stake eloszlás
 
 ## Info Tooltip Rendszer
 
@@ -43,15 +63,17 @@ Minden Solana ökoszisztémával kapcsolatos kifejezés mellett megjelenik egy *
 - **Vue Router 5**
 - **Axios**
 
-### Külső API-k (ingyenes, kulcs nélkül)
-| API | Mire használjuk |
-|-----|-----------------|
-| [Solana JSON-RPC](https://docs.solana.com/api/http) | Wallet, tranzakció, hálózati adatok |
-| [Jupiter API](https://api.jup.ag) | Token árak, swap quote-ok |
-| [CoinGecko API](https://api.coingecko.com) | SOL piaci ár |
-| [Raydium API v3](https://api-v3.raydium.io) | Likviditási pool adatok |
-| [GeckoTerminal API](https://api.geckoterminal.com) | New pools, trending tokenek |
-| [RugCheck API](https://api.rugcheck.xyz) | Újonnan megjelent tokenek kockázati elemzéssel |
+### Külső API-k
+| API | Mire használjuk | Kulcs |
+|-----|-----------------|-------|
+| [Solana JSON-RPC](https://docs.solana.com/api/http) | Wallet, tranzakció, hálózati adatok | nem kell |
+| [CoinGecko API](https://api.coingecko.com) | SOL és token árak (USDC, BONK, JUP, stb.) | nem kell |
+| [Jupiter API](https://api.jup.ag) | Swap quote-ok, token lista | opcionális¹ |
+| [Raydium API v3](https://api-v3.raydium.io) | Likviditási pool adatok | nem kell |
+| [GeckoTerminal API](https://api.geckoterminal.com) | New pools, trending tokenek | nem kell |
+| [RugCheck API](https://api.rugcheck.xyz) | Újonnan megjelent tokenek kockázati elemzéssel | nem kell |
+
+> ¹ A Jupiter Price API v2/v3 API kulcsot igényel. Kulcs nélkül az alkalmazás automatikusan a CoinGecko API-ra vált token árakhoz.
 
 ## Telepítés és indítás
 
@@ -65,7 +87,7 @@ Minden Solana ökoszisztémával kapcsolatos kifejezés mellett megjelenik egy *
 cd backend
 
 # Virtuális környezet létrehozása
-python -m venv venv
+python3 -m venv venv
 source venv/bin/activate        # macOS/Linux
 # venv\Scripts\activate         # Windows
 
@@ -105,7 +127,7 @@ COINGECKO_API_URL=https://api.coingecko.com/api/v3
 JUPITER_API_URL=https://api.jup.ag
 JUPITER_LITE_API_URL=https://lite-api.jup.ag
 RAYDIUM_API_URL=https://api-v3.raydium.io
-JUPITER_API_KEY=         # opcionális, magasabb rate limit-hez
+JUPITER_API_KEY=         # opcionális, Jupiter price API-hoz
 ```
 
 > Az ingyenes Solana RPC endpoint rate limited. Nagyobb forgalomnál érdemes ingyenes tier-t igényelni [Helius](https://helius.dev), [QuickNode](https://quicknode.com) vagy [Alchemy](https://alchemy.com) szolgáltatóknál.
@@ -123,11 +145,12 @@ solana-wallet-demo/
 │   │   │   ├── wallet.py        # /api/wallet/*
 │   │   │   ├── tokens.py        # /api/tokens/*
 │   │   │   ├── defi.py          # /api/defi/*
-│   │   │   └── transactions.py  # /api/transactions/*
+│   │   │   ├── transactions.py  # /api/transactions/*
+│   │   │   └── new_tokens.py    # /api/new-tokens/*
 │   │   ├── services/            # Üzleti logika
 │   │   │   ├── solana_rpc.py    # Solana RPC kliens
-│   │   │   ├── jupiter.py       # Jupiter API kliens
-│   │   │   ├── coingecko.py     # CoinGecko API kliens
+│   │   │   ├── jupiter.py       # Jupiter API kliens + token metadata
+│   │   │   ├── coingecko.py     # CoinGecko API kliens (token árak)
 │   │   │   └── cache.py         # TTL cache
 │   │   └── models/              # Pydantic modellek
 │   └── requirements.txt
@@ -158,11 +181,14 @@ solana-wallet-demo/
 | `GET /api/wallet/{address}/balance` | SOL egyenleg |
 | `GET /api/wallet/{address}/tokens` | SPL token egyenlegek |
 | `GET /api/wallet/{address}/transactions` | Tranzakció história |
-| `GET /api/tokens/list` | Népszerű tokenek |
+| `GET /api/tokens/list` | Ismert tokenek árakkal |
 | `GET /api/tokens/{mint}/info` | Token metadata és ár |
 | `GET /api/defi/jupiter/quote` | Swap árajánlat |
 | `GET /api/defi/pools` | Raydium likviditási pool-ok |
 | `GET /api/transactions/recent` | Legújabb globális tranzakciók |
+| `GET /api/new-tokens/pools` | Legújabb pool-ok (GeckoTerminal) |
+| `GET /api/new-tokens/tokens` | Legújabb tokenek (RugCheck) |
+| `GET /api/new-tokens/trending` | Trending tokenek (GeckoTerminal) |
 
 ## Megjegyzések
 
